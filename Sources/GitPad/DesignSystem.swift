@@ -200,6 +200,7 @@ enum PanelMetrics {
     static let size = NSSize(width: 400, height: 560)
     static let pillSize = NSSize(width: 240, height: 40)
     static let headerHeight: CGFloat = 42
+    static let statusHeight: CGFloat = 30
 }
 
 /// Central motion tokens. `reduce` is read at interaction time (no observer), and a

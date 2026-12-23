@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-final class PanelWindow: NSPanel {
+class PanelWindow: NSPanel { // not final: --uitest overrides performDrag
     private let store: NoteStore
 
     init(store: NoteStore) {
@@ -73,6 +73,43 @@ final class PanelWindow: NSPanel {
             return
         }
         super.mouseDown(with: event)
+    }
+
+    /// Mouse-down in a bar that may still turn into a window drag.
+    private var barPress: NSEvent?
+
+    /// The header, plus the editor's status line. Their labels are full-width buttons, so
+    /// `isMovableByWindowBackground` alone leaves a long-titled note almost nothing to grab.
+    private func inBar(_ p: NSPoint) -> Bool {
+        p.y > frame.height - PanelMetrics.headerHeight
+            || (store.screen == .capture && p.y < PanelMetrics.statusHeight)
+    }
+
+    /// A press in a bar that travels past the slop moves the window; one that doesn't stays
+    /// a click. Here rather than in a SwiftUI gesture for the reason `mouseDown` gives.
+    override func sendEvent(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown:
+            barPress = !store.pill && !store.locked && !store.paletteOpen && inBar(event.locationInWindow) ? event : nil
+        case .leftMouseDragged:
+            guard let down = barPress, !inLiveResize else { break }
+            let a = down.locationInWindow, b = event.locationInWindow
+            guard abs(a.x - b.x) + abs(a.y - b.y) >= 4 else { return } // same slop as the pill
+            barPress = nil
+            // release the pressed button far away, or it fires when the drag ends
+            if let up = NSEvent.mouseEvent(with: .leftMouseUp, location: NSPoint(x: -10_000, y: -10_000),
+                                           modifierFlags: [], timestamp: event.timestamp,
+                                           windowNumber: windowNumber, context: nil,
+                                           eventNumber: down.eventNumber, clickCount: 1, pressure: 0) {
+                super.sendEvent(up)
+            }
+            performDrag(with: down)
+            return
+        case .leftMouseUp:
+            barPress = nil
+        default: break
+        }
+        super.sendEvent(event)
     }
 
     // Esc steps back one level; the store owns the hierarchy.

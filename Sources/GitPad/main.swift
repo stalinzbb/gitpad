@@ -360,6 +360,54 @@ if CommandLine.arguments.contains("--uitest") {
     check((tv.textStorage!.attribute(.font, at: 2, effectiveRange: nil) as? NSFont)?.pointSize ?? 1 < 1, "opening tick visible")
     check((tv.textStorage!.attribute(.font, at: 3, effectiveRange: nil) as? NSFont)?.pointSize ?? 0 > 1, "code text hidden")
 
+    // Dragging a bar moves the window even from its buttons; a still click presses them.
+    MainActor.assumeIsolated {
+        final class DragPanel: PanelWindow {
+            var drags = 0
+            override func performDrag(with event: NSEvent) { drags += 1 }
+        }
+        _ = Updater.isDevBuild // shells out; must not first run inside a view body
+        // never the real notes folder: this test opens a store, which writes a daily note
+        let notes = FileManager.default.temporaryDirectory.appendingPathComponent("gitpad-uitest-\(getpid())")
+        setenv("GITPAD_DIR", notes.path, 1)
+        check(NoteStore.defaultDir.lastPathComponent == notes.lastPathComponent, "uitest must use scratch notes")
+        defer { try? FileManager.default.removeItem(at: notes) }
+        let store = NoteStore()
+        let panel = DragPanel(store: store)
+        panel.setFrameAutosaveName("")
+        panel.setFrame(NSRect(x: 100, y: 100, width: 400, height: 560), display: true)
+        panel.makeKeyAndOrderFront(nil) // key, as on CI: only then does the text view track the mouse
+        func pump() { RunLoop.main.run(until: Date().addingTimeInterval(0.4)) }
+        func mouse(_ t: NSEvent.EventType, _ p: NSPoint) -> NSEvent {
+            NSEvent.mouseEvent(with: t, location: p, modifierFlags: [],
+                               timestamp: ProcessInfo.processInfo.systemUptime,
+                               windowNumber: panel.windowNumber, context: nil,
+                               eventNumber: 0, clickCount: 1, pressure: 1)!
+        }
+        func press(_ p: NSPoint, dragBy dx: CGFloat) {
+            // Queue the rest of the gesture first: NSTextView.mouseDown blocks until it reads
+            // a mouse-up off the queue. Whatever no control consumed is delivered below.
+            let end = NSPoint(x: p.x + dx, y: p.y)
+            if dx != 0 { NSApp.postEvent(mouse(.leftMouseDragged, end), atStart: false) }
+            NSApp.postEvent(mouse(.leftMouseUp, end), atStart: false)
+            panel.sendEvent(mouse(.leftMouseDown, p))
+            while let e = NSApp.nextEvent(matching: [.leftMouseDragged, .leftMouseUp], until: nil,
+                                          inMode: .default, dequeue: true) { panel.sendEvent(e) }
+            pump()
+        }
+        store.screen = .capture; pump()
+        let crumb = NSPoint(x: 60, y: 540)
+        press(crumb, dragBy: 20)
+        check(panel.drags == 1 && store.screen == .capture, "breadcrumb drag: \(panel.drags) \(store.screen)")
+        press(NSPoint(x: 60, y: 14), dragBy: 20)
+        check(panel.drags == 2 && store.screen == .capture, "status line drag: \(panel.drags)")
+        press(NSPoint(x: 100, y: 300), dragBy: 20)
+        check(panel.drags == 2, "dragging in the text must select, not move the window")
+        press(crumb, dragBy: 2)
+        check(panel.drags == 2 && store.screen == .library, "breadcrumb click: \(panel.drags) \(store.screen)")
+        panel.orderOut(nil)
+    }
+
     print("uitest OK")
     exit(0)
 }
