@@ -412,11 +412,11 @@ struct NavCenter: View {
         VStack(spacing: 1) {
             HStack(spacing: 5) {
                 if showSyncDot { SyncDot(status: store.syncStatus) }
-                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(title).font(.callout.weight(.semibold)).lineLimit(1)
                 if Updater.isDevBuild { DevTag() }
             }
             if let subtitle {
-                Text(subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
         }
         .frame(maxWidth: 200)
@@ -458,7 +458,7 @@ struct PillView: View {
             // minimize glyph collapses in one. highPriorityGesture so it beats the
             // pill-wide drag below, which would otherwise demand a double-click here too.
             Image(systemName: "arrow.up.left.and.arrow.down.right")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.secondary)
                 .frame(width: 22, height: 22)
                 .background(expandHover ? Color.iconHoverBg : .clear,
                             in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
@@ -610,7 +610,7 @@ struct CaptureView: View {
                     Spacer(minLength: Space.m)
                     backlinksMenu
                     if Updater.isDevBuild { DevTag() }
-                    Chip(text: "⌘K", font: .caption2.weight(.medium))
+                    Chip(text: "⌘K", font: .subheadline.weight(.medium))
                 }
                 .font(.caption)
                 .foregroundStyle(needsAttention ? Color.statusWarn : .secondary)
@@ -638,7 +638,7 @@ struct CaptureView: View {
                     }
                 } label: {
                     Label("\(links.count) linked", systemImage: "arrow.turn.up.left")
-                        .font(.caption2).labelStyle(.titleAndIcon)
+                        .font(.subheadline).labelStyle(.titleAndIcon)
                 }
                 .chromeMenu().fixedSize()
                 .help("Notes that link to this one")
@@ -1210,7 +1210,7 @@ private struct DeviceNameField: View {
                 .multilineTextAlignment(.trailing)
         }
         Text("How this Mac signs its commits and labels conflict copies. Visible to anyone who can read the repo.")
-            .font(.caption2).foregroundStyle(.tertiary)
+            .font(.subheadline).foregroundStyle(.tertiary)
     }
 }
 
@@ -1297,7 +1297,7 @@ struct FixSyncPanel: View {
                 }
             }
             if let note {
-                Text(note).font(.caption2).foregroundStyle(.secondary)
+                Text(note).font(.subheadline).foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, Space.xxs)
@@ -1415,7 +1415,7 @@ struct ConflictView: View {
 
     private func pane(_ label: String, _ lines: [String], _ only: Set<Int>) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            Text(label).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             ScrollView {
                 Text(Self.highlighted(lines, only))
                     .font(.system(size: 11, design: .monospaced))
@@ -1888,15 +1888,15 @@ struct NoteRow: View {
                 HStack(spacing: 5) {
                     if store.meta(for: url).total > 0 {
                         Image(systemName: "checkmark.square.fill")
-                            .font(.caption2).foregroundStyle(.tint)
+                            .font(.subheadline).foregroundStyle(.tint)
                     }
                     Text(store.title(for: url)).font(.callout.weight(.semibold)).lineLimit(1)
                 }
-                Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 4)
             if store.folder(of: url) == "Daily" {
-                Chip(text: "Daily", font: .caption2)
+                Chip(text: "Daily", font: .subheadline)
             }
             Menu {
                 Button("Open") { store.open(url) }
@@ -3122,7 +3122,7 @@ struct SlashMenuCard: View {
                     label(cmd).font(.callout).lineLimit(1)
                     Spacer(minLength: Space.m)
                     if let p = cmd.preview {
-                        Text(p).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        Text(p).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
                 .padding(.horizontal, Space.m).padding(.vertical, Space.xs)
@@ -3134,7 +3134,7 @@ struct SlashMenuCard: View {
                 Spacer(minLength: Space.xl)
                 Text("\(items.count) of \(max(total, items.count))")
             }
-            .font(.caption2).foregroundStyle(.tertiary)
+            .font(.subheadline).foregroundStyle(.tertiary)
             .padding(.horizontal, Space.m).padding(.top, Space.xs)
         }
         .padding(Space.s)

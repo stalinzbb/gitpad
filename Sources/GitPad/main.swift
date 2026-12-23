@@ -284,7 +284,7 @@ if CommandLine.arguments.contains("--uitest") {
             return best
         }
         let bar = rendered(NavBar(left: { ChromeIcon(symbol: ChromeGlyph.back, help: "Back") {} },
-                                  center: { VStack { Text("Groceries").font(.subheadline.weight(.semibold)); Text("Inbox").font(.caption2).foregroundStyle(.secondary) } },
+                                  center: { VStack { Text("Groceries").font(.callout.weight(.semibold)); Text("Inbox").font(.subheadline).foregroundStyle(.secondary) } },
                                   right: { ChromeIcon(symbol: ChromeGlyph.close, help: "Close") {} }).frame(width: 300))
         let second = rendered(Text("Saved · Synced 2:14 PM").font(.caption).foregroundStyle(.secondary))
         let third = rendered(Image(systemName: "note.text").font(.title2).foregroundStyle(.tertiary))

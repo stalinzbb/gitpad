@@ -12,6 +12,11 @@ All notable changes to GitPad. Dates are release dates; format loosely follows
   section of the Library, under the time you copied it. It stays on this Mac — the folder
   never syncs — and copies a password manager marks as secret are skipped. Text only.
 
+### Changed
+
+- **Larger small print.** Subtitles, hints, chips and note details are 11pt instead of 10pt, and
+  Library section headers are sentence case instead of small caps.
+
 ## [0.17.0] — 2026-09-18
 
 Readable themes and chrome on every preset, tighter motion, and the groundwork for signing
