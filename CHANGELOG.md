@@ -17,6 +17,11 @@ All notable changes to GitPad. Dates are release dates; format loosely follows
 - **Larger small print.** Subtitles, hints, chips and note details are 11pt instead of 10pt, and
   Library section headers are sentence case instead of small caps.
 
+### Fixed
+
+- **Drag the panel by its bars.** A long note title filled the header and left almost nothing
+  to grab. Dragging the header or the status line now moves the panel, buttons included.
+
 ## [0.17.0] — 2026-09-18
 
 Readable themes and chrome on every preset, tighter motion, and the groundwork for signing
