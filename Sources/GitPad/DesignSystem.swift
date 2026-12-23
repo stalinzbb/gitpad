@@ -394,14 +394,14 @@ struct Chip: View {
     }
 }
 
-/// Section label, matching the Library's group headers.
+/// Section label, matching the Library's group headers. Sentence case at 11pt: tracked
+/// 10pt caps read as costume and sit under the 11pt legibility floor.
 struct SectionLabel: View {
     let text: String
 
     var body: some View {
-        Text(text.uppercased())
-            .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-            .tracking(0.6)
+        Text(text)
+            .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
     }
 }
 

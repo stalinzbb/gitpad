@@ -51,7 +51,7 @@ struct OnboardingView: View {
                 .buttonStyle(.borderedProminent)
                 .padding(.top, Space.xxl).padding(.bottom, Space.s)
             Text("Step 2: sync across Macs (optional)")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.secondary)
                 .padding(.bottom, 18)
         }
         .padding()
@@ -145,7 +145,7 @@ struct GitSetupView: View {
                     .padding(.leading, Space.gutter + Space.l)
                     .disabled(working)
                     Text("Uses your gh login's token, which can reach every repo on your account, not just this one. For the narrowest access, paste an SSH URL below instead.")
-                        .font(.caption2).foregroundStyle(.tertiary).padding(.leading, Space.gutter + Space.l)
+                        .font(.subheadline).foregroundStyle(.tertiary).padding(.leading, Space.gutter + Space.l)
                 } else {
                     step(1, "Create a private repository",
                          "Any git host works. On GitHub: New repository → Private.")
