@@ -376,18 +376,24 @@ if CommandLine.arguments.contains("--uitest") {
         let panel = DragPanel(store: store)
         panel.setFrameAutosaveName("")
         panel.setFrame(NSRect(x: 100, y: 100, width: 400, height: 560), display: true)
-        panel.orderFront(nil)
+        panel.makeKeyAndOrderFront(nil) // key, as on CI: only then does the text view track the mouse
         func pump() { RunLoop.main.run(until: Date().addingTimeInterval(0.4)) }
-        func send(_ t: NSEvent.EventType, _ p: NSPoint) {
-            panel.sendEvent(NSEvent.mouseEvent(with: t, location: p, modifierFlags: [],
-                                               timestamp: ProcessInfo.processInfo.systemUptime,
-                                               windowNumber: panel.windowNumber, context: nil,
-                                               eventNumber: 0, clickCount: 1, pressure: 1)!)
+        func mouse(_ t: NSEvent.EventType, _ p: NSPoint) -> NSEvent {
+            NSEvent.mouseEvent(with: t, location: p, modifierFlags: [],
+                               timestamp: ProcessInfo.processInfo.systemUptime,
+                               windowNumber: panel.windowNumber, context: nil,
+                               eventNumber: 0, clickCount: 1, pressure: 1)!
         }
         func press(_ p: NSPoint, dragBy dx: CGFloat) {
-            send(.leftMouseDown, p)
-            if dx != 0 { send(.leftMouseDragged, NSPoint(x: p.x + dx, y: p.y)) }
-            send(.leftMouseUp, NSPoint(x: p.x + dx, y: p.y)); pump()
+            // Queue the rest of the gesture first: NSTextView.mouseDown blocks until it reads
+            // a mouse-up off the queue. Whatever no control consumed is delivered below.
+            let end = NSPoint(x: p.x + dx, y: p.y)
+            if dx != 0 { NSApp.postEvent(mouse(.leftMouseDragged, end), atStart: false) }
+            NSApp.postEvent(mouse(.leftMouseUp, end), atStart: false)
+            panel.sendEvent(mouse(.leftMouseDown, p))
+            while let e = NSApp.nextEvent(matching: [.leftMouseDragged, .leftMouseUp], until: nil,
+                                          inMode: .default, dequeue: true) { panel.sendEvent(e) }
+            pump()
         }
         store.screen = .capture; pump()
         let crumb = NSPoint(x: 60, y: 540)
