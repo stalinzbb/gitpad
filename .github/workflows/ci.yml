@@ -9,9 +9,15 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR cancels that PR's older run. Runs on main never cancel each other.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: macos-latest
+    timeout-minutes: 10 # a normal run takes about 2; the default is 6 hours
     steps:
       - uses: actions/checkout@v4
       - name: Build
