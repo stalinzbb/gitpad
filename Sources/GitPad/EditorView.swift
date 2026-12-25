@@ -550,7 +550,7 @@ struct CaptureView: View {
             if let sel = store.selected {
                 Button(store.isPinned(sel) ? "Unpin Note" : "Pin Note") { store.togglePin(sel) }
             }
-            Text("\(wordCount) words")
+            WordCount(store: store)
             Divider()
             Button("Settings") { store.openSettings() }
             Button("Minimize to Pill") { store.setPill?(true) }
@@ -664,6 +664,14 @@ struct CaptureView: View {
         if store.pending.behind > 0 { parts.append("\(store.pending.behind) to pull") }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
+}
+
+/// Its own view so the count runs when the ··· menu needs it. Inline in the menu it ran in
+/// CaptureView's body, over the whole note, on every keystroke.
+private struct WordCount: View {
+    @ObservedObject var store: NoteStore
+
+    var body: some View { Text("\(wordCount) words") }
 
     private var wordCount: Int {
         store.text.split(whereSeparator: \.isWhitespace).count
