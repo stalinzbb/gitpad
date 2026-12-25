@@ -181,6 +181,20 @@ git -C "$R9" show main:Clipboard/2026-01-01.md >/dev/null 2>&1 && { echo "FAIL: 
 [ -f "$K/.env" ] || { echo "FAIL: stray file was deleted, not just ignored"; exit 1; }
 echo "PASS: only markdown reaches the remote"
 
+# Scenario 10: an idle sync skips the push, but a remote swapped for an empty one still gets everything.
+R10="$TMP/remote10.git"; R11="$TMP/remote11.git"; L="$TMP/l"
+git init --bare -q -b main "$R10"; git init --bare -q -b main "$R11"
+mkdir "$L"; printf '# Note\n- one\n' > "$L/note.md"
+git -C "$L" init -q -b main; git -C "$L" remote add origin "$R10"
+"$BIN" --sync "$L"
+GIT_TRACE="$TMP/trace" "$BIN" --sync "$L" || { echo "FAIL: idle sync failed"; exit 1; }
+grep -q 'git fetch' "$TMP/trace" || { echo "FAIL: idle sync did not fetch"; exit 1; }
+grep -q 'git push' "$TMP/trace" && { echo "FAIL: idle sync pushed nothing"; exit 1; }
+git -C "$L" remote set-url origin "$R11"
+"$BIN" --sync "$L" || { echo "FAIL: sync to a swapped remote failed"; exit 1; }
+git -C "$R11" show main:note.md 2>/dev/null | grep -q one || { echo "FAIL: swapped remote never got the notes"; exit 1; }
+echo "PASS: idle sync skips the push; a swapped remote still gets everything"
+
 "$BIN" --selftest >/dev/null || { echo "FAIL: note-meta parser selftest"; exit 1; }
 echo "PASS: note-meta parser (snippet + checklist tally)"
 

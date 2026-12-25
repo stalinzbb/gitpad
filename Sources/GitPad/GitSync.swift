@@ -178,7 +178,9 @@ enum GitSync {
 
     /// fetch → adopt-or-merge → push. Returns true only if the push landed.
     private static func reconcileAndPush(dir: URL, branch: String) -> Bool {
-        guard run(["fetch", "origin"], in: dir).status == 0 else { return false } // offline
+        // --prune: a tracking ref left over from a remote that was swapped or emptied must not
+        // read as "already pushed" in the check below
+        guard run(["fetch", "--prune", "origin"], in: dir).status == 0 else { return false } // offline
 
         let remote = "origin/\(branch)"
         if run(["rev-parse", "--verify", remote], in: dir).status == 0 {
@@ -193,6 +195,10 @@ enum GitSync {
                 guard resolveConflict(dir: dir, remote: remote) else { return false }
             }
         }
+        // The idle case, every 5 minutes: nothing to send, so skip push's second round trip.
+        // No upstream yet makes rev-parse fail, so the first push (and its -u) still happens.
+        let heads = run(["rev-parse", "HEAD", remote, "@{u}"], in: dir)
+        if heads.status == 0, Set(heads.out.split(separator: "\n")).count == 1 { return true }
         return run(["push", "-u", "origin", branch], in: dir).status == 0
     }
 
