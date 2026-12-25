@@ -138,6 +138,8 @@ final class NoteStore: ObservableObject {
     private var contentCache: [URL: (text: String, mtime: Date)] = [:]
     private var metaCache: [URL: (meta: NoteMeta, mtime: Date)] = [:]
     private var mtimeCache: [URL: Date] = [:]
+    /// `backlinks` answers; dropped whenever any file may have changed (uncache, refresh).
+    private var linksCache: [URL: [URL]] = [:]
     private var lastNew = Date.distantPast
     /// mtime of `selected` as of the last load or save — i.e. the version the editor
     /// buffer was derived from. Anything else on disk got there behind our back (a sync
@@ -271,6 +273,7 @@ final class NoteStore: ObservableObject {
         var stamps: [URL: Date] = [:]
         for u in found { stamps[u] = Self.stat(u) }
         mtimeCache = stamps
+        linksCache.removeAll()
         notes = found.sorted { (stamps[$0] ?? .distantPast) > (stamps[$1] ?? .distantPast) }
         if let sel = selected, !notes.contains(where: { $0.path == sel.path }) { selected = notes.first }
         // A sync merge may have rewritten the open note. With nothing in the debounce the
@@ -647,10 +650,12 @@ final class NoteStore: ObservableObject {
     /// Drop every cached read of `url` — call wherever a file moves or is rewritten.
     private func uncache(_ url: URL) {
         titleCache[url] = nil; contentCache[url] = nil; metaCache[url] = nil; mtimeCache[url] = nil
+        linksCache.removeAll() // one note's title or body decides other notes' backlinks
     }
 
     private func uncacheAll() {
         titleCache.removeAll(); contentCache.removeAll(); metaCache.removeAll(); mtimeCache.removeAll()
+        linksCache.removeAll()
     }
 
     /// Case- and diacritic-insensitive, so "cafe" finds "Café" and "Cafe".
@@ -703,13 +708,17 @@ final class NoteStore: ObservableObject {
     }
 
     /// Notes whose body links to `url` as `[[its title]]`. Folded on both sides, so case and
-    /// accents don't matter. ponytail: linear scan over the folded content cache — the same
-    /// cost as one search keystroke; index it if libraries reach thousands of notes.
+    /// accents don't matter. The status line asks on every keystroke, so the answer is kept
+    /// until a file changes. ponytail: linear scan over the folded content cache on a miss —
+    /// the same cost as one search keystroke; index it if libraries reach thousands of notes.
     func backlinks(to url: URL) -> [URL] {
+        if let hit = linksCache[url] { return hit }
         let t = Self.fold(title(for: url))
         guard !t.isEmpty else { return [] }
         let needle = "[[" + t + "]]"
-        return notes.filter { $0.path != url.path && content(of: $0).contains(needle) }
+        let links = notes.filter { $0.path != url.path && content(of: $0).contains(needle) }
+        linksCache[url] = links
+        return links
     }
 
     private func content(of url: URL) -> String {

@@ -541,6 +541,8 @@ if CommandLine.arguments.contains("--selftest") {
     check(store.backlinks(to: a).isEmpty, "Alpha has no backlinks")
     store.openNote(titled: "beta")
     check(store.selected?.path == b.path, "open by title (folded) should land on Beta")
+    store.text += "see [[alpha]]\n"; store.saveNow()
+    check(store.backlinks(to: a).map(\.path) == [b.path], "a saved edit must drop the cached backlinks")
     Thread.sleep(forTimeInterval: 0.75) // past newNote's double-press debounce
     store.openNote(titled: "Gamma")
     check(store.selected?.path != b.path && store.text.hasPrefix("# Gamma"), "a missing target becomes a new note titled Gamma")
