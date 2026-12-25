@@ -158,6 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var idleTimer: Timer?
     var updateTimer: Timer?
     private var lastSyncKick = Date.distantPast
+    private var waitingSync: DispatchWorkItem?
     private var pillDragOrigin: NSRect?
     private var pillDragMouse: NSPoint?
     private let syncQueue = DispatchQueue(label: "gitpad.sync")
@@ -542,11 +543,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func backgroundSync() {
-        guard !Vault.isLocked else { return } // covers the timer, wake, syncIfStale and onSaved alike
+        // covers the timer, wake, syncIfStale and onSaved alike; store.locked is already true
+        // while the detach is still queued, so nothing below can replace the sync ahead of it
+        guard !Vault.isLocked, !store.locked else { return }
         let dir = store.dir
         store.syncing = true
         lastSyncKick = Date()
-        syncQueue.async { [weak self] in
+        // A sync still waiting its turn is superseded: this one commits everything it would have.
+        // Without this, typing over a slow connection queues one full sync per autosave.
+        // (cancel() does nothing to a sync that has already started.)
+        waitingSync?.cancel()
+        let work = DispatchWorkItem { [weak self] in
             let hasRemote = GitSync.run(["remote", "get-url", "origin"], in: dir).status == 0
             let before = GitSync.run(["rev-parse", "HEAD"], in: dir)
             let ok = GitSync.sync(dir: dir)
@@ -562,6 +569,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.store.refresh() // pick up files pulled from remote
             }
         }
+        waitingSync = work
+        syncQueue.async(execute: work)
     }
 
     @objc func showGitSetup() {
