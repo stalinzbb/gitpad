@@ -27,13 +27,17 @@ enum GitSync {
         let pipe = Pipe()
         p.standardOutput = pipe
         p.standardError = pipe
+        // Not waitUntilExit(): it polls the run loop, up to 80 ms per call on the main thread,
+        // and one sync makes about 16 git calls.
+        let exited = DispatchSemaphore(value: 0)
+        p.terminationHandler = { _ in exited.signal() }
         do { try p.run() } catch { return (127, "") }
         if let stdin, let inPipe { // a passphrase is far below the pipe buffer: write-then-read can't deadlock
             inPipe.fileHandleForWriting.write(Data(stdin.utf8))
             try? inPipe.fileHandleForWriting.close()
         }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
+        exited.wait()
         let out = String(data: data, encoding: .utf8)?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return (p.terminationStatus, out)
