@@ -641,7 +641,7 @@ if CommandLine.arguments.contains("--selftest") {
 }
 
 // Warm the signed-build check before a single view exists. It is a lazy static that shells
-// out to codesign, and Process.waitUntilExit spins the run loop — so the first SwiftUI body
+// out to codesign, and waiting with waitUntilExit spun the run loop — so the first SwiftUI body
 // to ask (NavCenter's DEV tag) re-entered another body, which asked again while the
 // one-time init was still running, and dispatch_once trapped. Deterministic on a
 // locked-vault launch (test_vault_app.sh), racy otherwise. Here nothing can re-enter.
